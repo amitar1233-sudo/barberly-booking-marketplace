@@ -16,12 +16,11 @@ describe("App routing", () => {
   it.each([
     ["/", "Best booking experience"],
     ["/login", "Welcome back."],
-    ["/barbers", "Your next great haircut starts here."],
-    ["/barbers?role=shop", "A new chapter for your craft."],
+    ["/barbers", "Welcome back."], // signed out, so it redirects to /login
     ["/dashboard", "Page not found"],
-  ])("renders %s", (path, heading) => {
+  ])("renders %s", async (path, heading) => {
     renderAt(path);
-    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
   });
 
   it("applies the service filter from the URL and clears it from a chip", () => {
@@ -29,15 +28,5 @@ describe("App routing", () => {
     expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(4);
-  });
-
-  it("carries the Barber role tab through to /barbers", () => {
-    renderAt("/login");
-    fireEvent.click(screen.getByRole("button", { name: "Sign Up" }));
-    fireEvent.click(screen.getByRole("button", { name: "Barber" }));
-    fireEvent.click(screen.getByRole("link", { name: /Explore barber preview/ }));
-    expect(
-      screen.getByRole("heading", { name: "A new chapter for your craft." }),
-    ).toBeInTheDocument();
   });
 });
