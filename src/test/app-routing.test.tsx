@@ -1,17 +1,43 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { routeTree } from "@/routeTree.gen";
+import App from "@/App";
 
-// Match routes without running loaders or rendering: loaders may need a server or
-// network the test run lacks, and jsdom never loads the stylesheets React waits on.
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
 describe("App routing", () => {
-  it("matches a page for / instead of falling back to not found", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+  it.each([
+    ["/", "Best booking experience"],
+    ["/login", "Welcome back."],
+    ["/barbers", "Your next great haircut starts here."],
+    ["/barbers?role=shop", "A new chapter for your craft."],
+    ["/dashboard", "Page not found"],
+  ])("renders %s", (path, heading) => {
+    renderAt(path);
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+  });
 
-    const matches = router.matchRoutes("/");
+  it("applies the service filter from the URL and clears it from a chip", () => {
+    renderAt("/?service=Perm");
+    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(4);
+  });
 
-    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+  it("carries the Barber role tab through to /barbers", () => {
+    renderAt("/login");
+    fireEvent.click(screen.getByRole("button", { name: "Sign Up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Barber" }));
+    fireEvent.click(screen.getByRole("link", { name: /Explore barber preview/ }));
+    expect(
+      screen.getByRole("heading", { name: "A new chapter for your craft." }),
+    ).toBeInTheDocument();
   });
 });

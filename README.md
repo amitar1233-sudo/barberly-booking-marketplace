@@ -74,23 +74,16 @@ default auth.users; capture the chosen role in auth user metadata only). Those
 come in later milestones. Stick to landing page + role-tab auth + the
 role-aware /barbers placeholder shell.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/749b85ac-3395-4247-ad72-3fce647abac8).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+A static single-page app built with Vite, React and React Router. You need Node.js and npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm install
+npm run dev      # local dev server
+npm test         # unit tests
+npm run build    # production build in dist/
 ```
+
+Routes: `/`, `/login` and `/barbers`. `vercel.json` sends every path to `index.html` so that deep
+links resolve in the browser.
