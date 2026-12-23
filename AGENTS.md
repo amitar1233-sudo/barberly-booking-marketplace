@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Barberly architecture
+- Keep the TanStack Start file router and CSS semantic tokens; this is the supported publishing stack.
+- The initial app is frontend-only: never treat role preview query parameters as authenticated identity or authorization.
+- Auth scope is default auth users and role metadata only when connected; no custom tables in M0.
+- Use PascalCase for reusable React component filenames so components remain easy to locate.
