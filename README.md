@@ -42,8 +42,7 @@ The site must include:
     (destination is a placeholder for v1).
     - Footer with copyright "© 2026 Barberly".
 
-2. Authentication using Lovable's built-in Supabase-style auth (Lovable Cloud
-    is fine for v1; we'll swap to a user-owned Supabase project later):
+2. Authentication using Supabase Auth in the project owner's own Supabase project:
     - A combined Sign Up / Sign In page at /login with email + password.
     - On the Sign Up form, include a role selector as a TAB / segmented toggle
     at the top of the form with two options labeled "Customer" (role value
@@ -84,6 +83,9 @@ npm run dev      # local dev server
 npm test         # unit tests
 npm run build    # production build in dist/
 ```
+
+Supabase settings come from `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env`. Set
+the same two variables in Vercel. Both are browser-safe; never add a secret key to `.env`.
 
 Routes: `/`, `/login` and `/barbers`. `vercel.json` sends every path to `index.html` so that deep
 links resolve in the browser.
