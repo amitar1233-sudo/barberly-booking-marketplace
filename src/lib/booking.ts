@@ -17,6 +17,7 @@ export type Booking = {
   price_twd: number;
   starts_at: string;
   ends_at: string;
+  paid_at: string | null;
 };
 
 /** Turns booking errors that a customer can act on into plain words. */
@@ -24,7 +25,8 @@ export function describeBookingError(error: unknown): string {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
   if (code === "23505") return "這個時段剛被其他人預約了，請改選其他時段。";
   if (code === "BK001") return "這個服務和時段目前無法預約，請重新選擇。";
-  if (code === "BK002") return "這筆預約已經開始或已取消，無法再取消。";
+  if (code === "BK002") return "這筆預約已經開始、已付款或已取消，無法再取消。";
+  if (code === "BK004") return "這筆預約無法付款，可能已經付款或已取消。";
   return message ?? "發生錯誤，請再試一次。";
 }
 
@@ -54,7 +56,7 @@ export async function fetchBookings(customerId: string): Promise<Booking[]> {
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, stylist_id, status, shop_name, stylist_name, service_name, price_twd, starts_at, ends_at",
+      "id, stylist_id, status, shop_name, stylist_name, service_name, price_twd, starts_at, ends_at, paid_at",
     )
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false });
@@ -72,5 +74,11 @@ export async function bookSlot({ slotId, serviceId }: { slotId: string; serviceI
 
 export async function cancelBooking(id: string) {
   const { error } = await supabase.rpc("cancel_booking", { p_booking_id: id });
+  if (error) throw error;
+}
+
+/** Records a simulated payment: nobody is charged. */
+export async function payBooking(id: string) {
+  const { error } = await supabase.rpc("pay_booking", { p_booking_id: id });
   if (error) throw error;
 }

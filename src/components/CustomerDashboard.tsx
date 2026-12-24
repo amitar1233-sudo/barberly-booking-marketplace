@@ -10,6 +10,7 @@ import {
   fetchBarbers,
   fetchBookings,
   fetchOpenSlots,
+  payBooking,
   type Barber,
   type Booking,
 } from "@/lib/booking";
@@ -239,21 +240,27 @@ function MyBookings({ customerId }: { customerId: string }) {
       ]),
   });
 
+  const pay = useMutation({
+    mutationFn: (booking: Booking) => payBooking(booking.id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["bookings", customerId] }),
+  });
+
   if (bookings.isPending) return <p className="dash-empty">載入中…</p>;
   if (bookings.error) return <ErrorNote error={bookings.error} />;
   return (
     <>
-      <ErrorNote error={cancel.error} />
+      <ErrorNote error={cancel.error ?? pay.error} />
       {bookings.data.length === 0 && <p className="dash-empty">您還沒有任何預約。</p>}
       <ul className="booking-list">
         {bookings.data.map((booking) => {
           const { day, time } = formatSlot(booking);
-          const cancellable =
-            booking.status === "reserved" && Date.parse(booking.starts_at) > Date.now();
+          const unpaid = booking.status === "reserved" && !booking.paid_at;
+          const cancellable = unpaid && Date.parse(booking.starts_at) > Date.now();
           return (
             <li key={booking.id} className={`dash-card booking ${booking.status}`}>
               <div>
                 <span className="booking-status">{booking.status.toUpperCase()}</span>
+                {booking.paid_at && <span className="booking-paid">PAID（測試）</span>}
                 <h2>{booking.service_name}</h2>
                 <p>
                   {booking.stylist_name} · {booking.shop_name}
@@ -264,11 +271,28 @@ function MyBookings({ customerId }: { customerId: string }) {
               </div>
               <div className="booking-side">
                 <b>{price(booking.price_twd)}</b>
+                {unpaid && booking.price_twd > 0 && (
+                  <button
+                    type="button"
+                    className="pill primary-pill"
+                    disabled={pay.isPending || cancel.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `這是測試付款，不會真的扣款。要把「${booking.service_name}」${price(booking.price_twd)} 標記為已付款嗎？付款後無法取消預約。`,
+                        )
+                      )
+                        pay.mutate(booking);
+                    }}
+                  >
+                    測試付款
+                  </button>
+                )}
                 {cancellable && (
                   <button
                     type="button"
                     className="pill outline"
-                    disabled={cancel.isPending}
+                    disabled={cancel.isPending || pay.isPending}
                     onClick={() => {
                       if (window.confirm(`要取消「${booking.service_name}」${day} ${time} 嗎？`))
                         cancel.mutate(booking);

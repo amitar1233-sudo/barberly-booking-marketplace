@@ -101,7 +101,20 @@ details (`?tab=shop`), stylists with a style photo (`?tab=stylists`), and servic
 (`?tab=services`).
 
 The tables, access rules and photo bucket are in `supabase/migrations/`. Only a shop's owner can
-change its rows or read its bank details. Style photos are public by URL.
+change its rows or read its bank details. Admins see the account on each payout. Style photos are public by URL.
+
+## Payments and payouts
+
+Customers pay for a reserved booking in My Bookings. **The payment is simulated: nobody is charged.**
+Each payment is split 20% to the platform and 80% to the shop when it is recorded.
+
+Admins get a Payouts page on `/barbers`: they group one shop's owed payments into a payout, make the
+bank transfer themselves, then mark it as transferred. Shops follow their money in
+`?tab=earnings`. An admin is a user with a row in `public.admins`, which can only be added in SQL:
+
+```sql
+insert into public.admins (user_id) select id from auth.users where email = '<email>';
+```
 
 ## Customer booking
 
@@ -109,5 +122,5 @@ Accounts with the Customer role see every barber on `/barbers`, open one with `?
 service and a time slot, and manage their bookings in My Bookings (`?tab=bookings`).
 
 A booking is `reserved` or `cancelled`. A slot holds one reserved booking at a time, and cancelling
-opens it again. Bookings are written only through the `book_slot` and `cancel_booking` database
-functions, and customers can read only their own.
+opens it again. A paid booking can't be cancelled. Bookings are written only through the `book_slot`,
+`cancel_booking` and `pay_booking` database functions, and customers can read only their own.

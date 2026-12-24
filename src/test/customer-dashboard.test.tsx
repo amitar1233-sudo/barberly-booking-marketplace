@@ -11,6 +11,7 @@ import {
   fetchBarbers,
   fetchBookings,
   fetchOpenSlots,
+  payBooking,
   type Booking,
 } from "@/lib/booking";
 
@@ -21,6 +22,7 @@ vi.mock("@/lib/booking", async (original) => ({
   fetchBookings: vi.fn(),
   bookSlot: vi.fn(),
   cancelBooking: vi.fn(),
+  payBooking: vi.fn(),
 }));
 vi.mock("@/lib/shop", async (original) => ({
   ...(await original<typeof import("@/lib/shop")>()),
@@ -37,6 +39,7 @@ const reserved: Booking = {
   price_twd: 800,
   starts_at: "2099-01-09T02:00:00Z",
   ends_at: "2099-01-09T03:00:00Z",
+  paid_at: null,
 };
 
 async function renderAt(path: string) {
@@ -108,6 +111,19 @@ describe("CustomerDashboard", () => {
     expect(cancelBooking).toHaveBeenCalledWith("b1");
     expect(await screen.findByText("CANCELLED")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "取消預約" })).not.toBeInTheDocument();
+  });
+
+  it("pays for a booking, which then can't be cancelled or paid again", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await renderAt("/barbers?tab=bookings");
+    const pay = await screen.findByRole("button", { name: "測試付款" });
+    vi.mocked(fetchBookings).mockResolvedValue([{ ...reserved, paid_at: "2098-12-01T00:00:00Z" }]);
+    await act(async () => {
+      fireEvent.click(pay);
+    });
+    expect(payBooking).toHaveBeenCalledWith("b1");
+    expect(await screen.findByText(/PAID/)).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("explains a slot that someone else just took", () => {
