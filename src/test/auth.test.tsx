@@ -1,5 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -33,6 +33,14 @@ vi.mock("@/integrations/supabase/client", () => ({
 vi.mock("@/lib/shop", async (original) => ({
   ...(await original<typeof import("@/lib/shop")>()),
   fetchShop: async () => null,
+}));
+
+const isAdmin = vi.hoisted(() => ({ value: false }));
+vi.mock("@/lib/payout", async (original) => ({
+  ...(await original<typeof import("@/lib/payout")>()),
+  fetchIsAdmin: async () => isAdmin.value,
+  fetchOwedPayments: async () => [],
+  fetchPayouts: async () => [],
 }));
 
 vi.mock("@/lib/booking", async (original) => ({
@@ -87,7 +95,7 @@ describe("Auth", () => {
     await submitForm();
 
     expect(auth.signUp.mock.calls[0]![0].options.data).toEqual({ role: "shop" });
-    expect(screen.getByText("Hi ana@barberly.test")).toBeInTheDocument();
+    expect(await screen.findByText("Hi ana@barberly.test")).toBeInTheDocument();
     expect(screen.getByText("barber")).toBeInTheDocument();
   });
 
@@ -113,7 +121,7 @@ describe("Auth", () => {
     });
     await renderAt("/login");
     await submitForm();
-    expect(screen.getByText("Hi ana@barberly.test")).toBeInTheDocument();
+    expect(await screen.findByText("Hi ana@barberly.test")).toBeInTheDocument();
     expect(screen.queryByText("barber")).not.toBeInTheDocument();
 
     await act(async () => {
@@ -130,5 +138,18 @@ describe("Auth", () => {
     await renderAt("/login");
     await submitForm();
     expect(screen.getByRole("status")).toHaveTextContent("Invalid login credentials");
+  });
+
+  it("shows Payouts only to accounts the database calls admins, whatever their role says", async () => {
+    auth.session = sessionFor("admin");
+    await renderAt("/barbers");
+    expect(screen.queryByRole("heading", { name: "Payouts" })).not.toBeInTheDocument();
+    cleanup();
+
+    isAdmin.value = true;
+    auth.session = { user: { ...sessionFor("customer").user, id: "admin-1" } } as Session;
+    await renderAt("/barbers");
+    expect(await screen.findByRole("heading", { name: "Payouts" })).toBeInTheDocument();
+    isAdmin.value = false;
   });
 });

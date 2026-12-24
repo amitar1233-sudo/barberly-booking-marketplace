@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { ShopEarnings } from "@/components/ShopEarnings";
 import {
   addService,
   addSlot,
@@ -34,6 +35,7 @@ const tabs = [
   { id: "shop", label: "店鋪與收款" },
   { id: "stylists", label: "理髮師" },
   { id: "services", label: "服務與時段" },
+  { id: "earnings", label: "Earnings" },
 ] as const;
 type TabId = (typeof tabs)[number]["id"];
 
@@ -97,6 +99,7 @@ export function ShopDashboard({ ownerId }: { ownerId: string }) {
           )}
           {active === "stylists" && shop.data && <StylistsTab ownerId={ownerId} shop={shop.data} />}
           {active === "services" && shop.data && <ServicesTab ownerId={ownerId} shop={shop.data} />}
+          {active === "earnings" && shop.data && <ShopEarnings shopId={shop.data.id} />}
         </>
       )}
     </main>
@@ -232,7 +235,7 @@ function ShopTab({ ownerId, shop }: { ownerId: string; shop: Shop | null }) {
           required
         />
         <p className="dash-hint">
-          <Lock size={13} /> 只有您登入後看得到收款資訊，顧客看不到。
+          <Lock size={13} /> 顧客看不到收款資訊；平台撥款給您時，管理員會看到。
         </p>
       </section>
       <div className="dash-actions">
