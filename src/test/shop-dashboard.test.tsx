@@ -4,11 +4,19 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShopDashboard } from "@/components/ShopDashboard";
-import { addSlot, describeError, fetchShop, saveShop, type Shop } from "@/lib/shop";
+import {
+  addSlot,
+  describeError,
+  fetchShop,
+  fetchShopBookings,
+  saveShop,
+  type Shop,
+} from "@/lib/shop";
 
 vi.mock("@/lib/shop", async (original) => ({
   ...(await original<typeof import("@/lib/shop")>()),
   fetchShop: vi.fn(),
+  fetchShopBookings: vi.fn(),
   saveShop: vi.fn(async () => {}),
   addSlot: vi.fn(async () => {}),
   styleImageUrl: (path: string) => `/${path}`,
@@ -110,6 +118,28 @@ describe("ShopDashboard", () => {
       new Date("2027-01-09T11:00"),
       new Date("2027-01-09T12:00"),
     );
+  });
+
+  it("lists the shop's bookings, with cancelled ones apart from what is coming up", async () => {
+    const booking = {
+      id: "b1",
+      status: "reserved" as const,
+      customer: "ann***@example.com",
+      stylist_name: "Haruto",
+      service_name: "Cut",
+      price_twd: 1200,
+      starts_at: "2099-01-09T02:00:00Z",
+      ends_at: "2099-01-09T03:00:00Z",
+      paid_at: "2098-12-01T00:00:00Z",
+    };
+    vi.mocked(fetchShopBookings).mockResolvedValue([
+      booking,
+      { ...booking, id: "b2", status: "cancelled", customer: "bob***@example.com", paid_at: null },
+    ]);
+    await renderTab("bookings", shop);
+    const [upcoming, rest] = await screen.findAllByRole("table");
+    expect(upcoming).toHaveTextContent(/ann\*\*\*@example\.com.*已付款/);
+    expect(rest).toHaveTextContent(/bob\*\*\*@example\.com.*已取消/);
   });
 
   it("explains an overlapping slot", () => {

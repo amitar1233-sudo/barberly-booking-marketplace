@@ -181,6 +181,7 @@ button,input,a { -webkit-tap-highlight-color:transparent; } button,a {touch-acti
 .payout-status {display:inline-block;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--secondary);} .payout-status.transferred,.booking-paid {background:oklch(0.92 0.05 150);color:oklch(0.36 0.08 150);}
 .payout-build {display:flex;align-items:center;gap:20px;font-size:14px;} .payout-build b {font-weight:600;} .dash .payout-build input {flex:1;min-width:0;width:auto;}
 .earning-cards {display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:24px;} .earning-cards .dash-card {margin:0;} .earning-cards dt {font-size:13px;color:var(--muted-foreground);} .earning-cards dd {margin:10px 0 0;font-family:var(--font-editorial);font-size:34px;}
+.payment-note {font-size:14px;line-height:1.8;margin-bottom:18px;} .payment-note b {white-space:nowrap;}
 .booking-paid {display:inline-block;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;letter-spacing:1px;margin-left:8px;}
 @media(max-width:900px) {.payout-build {flex-direction:column;align-items:stretch;}.dash .payout-build input {width:100%;flex:none;}}
 @media(max-width:700px) {.earning-cards {grid-template-columns:1fr;gap:14px;}}

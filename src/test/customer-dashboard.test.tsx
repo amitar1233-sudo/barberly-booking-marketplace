@@ -7,11 +7,12 @@ import { CustomerDashboard } from "@/components/CustomerDashboard";
 import {
   bookSlot,
   cancelBooking,
+  confirmPayment,
   describeBookingError,
   fetchBarbers,
   fetchBookings,
   fetchOpenSlots,
-  payBooking,
+  startCheckout,
   type Booking,
 } from "@/lib/booking";
 
@@ -22,7 +23,8 @@ vi.mock("@/lib/booking", async (original) => ({
   fetchBookings: vi.fn(),
   bookSlot: vi.fn(),
   cancelBooking: vi.fn(),
-  payBooking: vi.fn(),
+  confirmPayment: vi.fn(),
+  startCheckout: vi.fn(),
 }));
 vi.mock("@/lib/shop", async (original) => ({
   ...(await original<typeof import("@/lib/shop")>()),
@@ -113,17 +115,37 @@ describe("CustomerDashboard", () => {
     expect(screen.queryByRole("button", { name: "取消預約" })).not.toBeInTheDocument();
   });
 
-  it("pays for a booking, which then can't be cancelled or paid again", async () => {
+  it("sends the customer to Stripe to pay", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(startCheckout).mockRejectedValue({ code: "PAY_SETUP" });
     await renderAt("/barbers?tab=bookings");
-    const pay = await screen.findByRole("button", { name: "測試付款" });
-    vi.mocked(fetchBookings).mockResolvedValue([{ ...reserved, paid_at: "2098-12-01T00:00:00Z" }]);
     await act(async () => {
-      fireEvent.click(pay);
+      fireEvent.click(await screen.findByRole("button", { name: "線上付款" }));
     });
-    expect(payBooking).toHaveBeenCalledWith("b1");
-    expect(await screen.findByText(/PAID/)).toBeInTheDocument();
+    expect(startCheckout).toHaveBeenCalledWith("b1");
+    expect(await screen.findByRole("alert")).toHaveTextContent("線上付款尚未設定完成");
+    expect(screen.queryByText("PAID")).not.toBeInTheDocument();
+  });
+
+  it("shows a booking as paid once the server has confirmed it with Stripe", async () => {
+    vi.mocked(confirmPayment).mockImplementation(async () => {
+      vi.mocked(fetchBookings).mockResolvedValue([
+        { ...reserved, paid_at: "2098-12-01T00:00:00Z" },
+      ]);
+      return "paid";
+    });
+    await renderAt("/barbers?tab=bookings&session_id=cs_test_1");
+    expect(await screen.findByText(/付款完成/)).toBeInTheDocument();
+    expect(confirmPayment).toHaveBeenCalledWith("cs_test_1");
+    expect(await screen.findByText("PAID")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("doesn't call a booking paid when Stripe says it isn't", async () => {
+    vi.mocked(confirmPayment).mockResolvedValue("unpaid");
+    await renderAt("/barbers?tab=bookings&session_id=cs_test_1");
+    expect(await screen.findByText(/還沒有完成/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "線上付款" })).toBeInTheDocument();
   });
 
   it("explains a slot that someone else just took", () => {
