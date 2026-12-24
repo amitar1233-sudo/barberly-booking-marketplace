@@ -38,6 +38,9 @@ export default {
         // Cards settle at once, so a completed checkout is a paid one.
         allowed_payment_method_types: ["card"],
         adaptive_pricing: { enabled: false },
+        // Link asks for a phone number, which nobody needs for a test payment.
+        wallet_options: { link: { display: "never" } },
+        customer_email: ctx.userClaims!.email,
         line_items: [
           {
             quantity: 1,
