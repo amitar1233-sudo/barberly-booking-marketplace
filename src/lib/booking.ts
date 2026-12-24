@@ -1,3 +1,5 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
+
 import { supabase } from "@/integrations/supabase/client";
 import type { Service, Slot, StylistInput } from "@/lib/shop";
 
@@ -27,6 +29,9 @@ export function describeBookingError(error: unknown): string {
   if (code === "BK001") return "這個服務和時段目前無法預約，請重新選擇。";
   if (code === "BK002") return "這筆預約已經開始、已付款或已取消，無法再取消。";
   if (code === "BK004") return "這筆預約無法付款，可能已經付款或已取消。";
+  if (code === "PAY_SETUP") return "線上付款尚未設定完成，請稍後再試。";
+  if (code === "PAY_STRIPE") return "暫時無法連上 Stripe，請稍後再試。";
+  if (code === "PAY_SESSION") return "找不到這筆付款。";
   return message ?? "發生錯誤，請再試一次。";
 }
 
@@ -77,8 +82,26 @@ export async function cancelBooking(id: string) {
   if (error) throw error;
 }
 
-/** Records a simulated payment: nobody is charged. */
-export async function payBooking(id: string) {
-  const { error } = await supabase.rpc("pay_booking", { p_booking_id: id });
+async function invoke<T>(name: string, body: object): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  // The functions answer a failure with { code }, which describeBookingError explains.
+  if (error instanceof FunctionsHttpError) throw await error.context.json().catch(() => error);
   if (error) throw error;
+  return data as T;
+}
+
+/** Opens a Stripe Checkout for the booking and returns its address. Test mode: no real charge. */
+export async function startCheckout(id: string): Promise<string> {
+  const { url } = await invoke<{ url: string }>("create-checkout", { booking_id: id });
+  return url;
+}
+
+export type PaymentResult = "paid" | "unpaid" | "refunded" | "ignored";
+
+/** Has the server ask Stripe about a checkout the customer just came back from. */
+export async function confirmPayment(sessionId: string): Promise<PaymentResult> {
+  const { status } = await invoke<{ status: PaymentResult }>("confirm-payment", {
+    session_id: sessionId,
+  });
+  return status;
 }

@@ -6,13 +6,15 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   bookSlot,
   cancelBooking,
+  confirmPayment,
   describeBookingError,
   fetchBarbers,
   fetchBookings,
   fetchOpenSlots,
-  payBooking,
+  startCheckout,
   type Barber,
   type Booking,
+  type PaymentResult,
 } from "@/lib/booking";
 import { formatSlot, styleImageUrl } from "@/lib/shop";
 
@@ -225,7 +227,39 @@ function BarberProfile({ barber, customerId }: { barber: Barber; customerId: str
   );
 }
 
+const payable = (booking: Booking) =>
+  booking.status === "reserved" && !booking.paid_at && booking.price_twd > 0;
+
+const paymentMessages: Record<PaymentResult, string> = {
+  paid: "付款完成，謝謝您！",
+  unpaid: "這筆付款還沒有完成，請再試一次。",
+  refunded: "這筆預約已取消或先前已付款，剛才的款項已全額退回。",
+  ignored: "找不到這筆付款。",
+};
+
+/** Shown when Stripe sends the customer back. The server decides whether it was paid. */
+function PaymentReturn({ sessionId, customerId }: { sessionId: string; customerId: string }) {
+  const queryClient = useQueryClient();
+  const result = useQuery({
+    queryKey: ["payment", sessionId],
+    queryFn: async () => {
+      const status = await confirmPayment(sessionId);
+      await queryClient.invalidateQueries({ queryKey: ["bookings", customerId] });
+      return status;
+    },
+    staleTime: Infinity,
+  });
+  if (result.error) return <ErrorNote error={result.error} />;
+  return (
+    <p role="status" className="dash-card payment-note">
+      {result.data ? paymentMessages[result.data] : "正在向 Stripe 確認付款…"}
+    </p>
+  );
+}
+
 function MyBookings({ customerId }: { customerId: string }) {
+  const [params] = useSearchParams();
+  const sessionId = params.get("session_id");
   const queryClient = useQueryClient();
   const bookings = useQuery({
     queryKey: ["bookings", customerId],
@@ -241,15 +275,23 @@ function MyBookings({ customerId }: { customerId: string }) {
   });
 
   const pay = useMutation({
-    mutationFn: (booking: Booking) => payBooking(booking.id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["bookings", customerId] }),
+    mutationFn: (booking: Booking) => startCheckout(booking.id),
+    onSuccess: (url) => window.location.assign(url),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["bookings", customerId] }),
   });
 
   if (bookings.isPending) return <p className="dash-empty">載入中…</p>;
   if (bookings.error) return <ErrorNote error={bookings.error} />;
   return (
     <>
+      {sessionId && <PaymentReturn key={sessionId} sessionId={sessionId} customerId={customerId} />}
       <ErrorNote error={cancel.error ?? pay.error} />
+      {bookings.data.some(payable) && (
+        <p className="dash-card payment-note">
+          目前是 Stripe 測試模式，不會真的扣款。付款時請用測試卡 <b>4242 4242 4242 4242</b>
+          ，到期日填任一未來月份，安全碼填任意三碼。請勿輸入真實卡號。
+        </p>
+      )}
       {bookings.data.length === 0 && <p className="dash-empty">您還沒有任何預約。</p>}
       <ul className="booking-list">
         {bookings.data.map((booking) => {
@@ -260,7 +302,7 @@ function MyBookings({ customerId }: { customerId: string }) {
             <li key={booking.id} className={`dash-card booking ${booking.status}`}>
               <div>
                 <span className="booking-status">{booking.status.toUpperCase()}</span>
-                {booking.paid_at && <span className="booking-paid">PAID（測試）</span>}
+                {booking.paid_at && <span className="booking-paid">PAID</span>}
                 <h2>{booking.service_name}</h2>
                 <p>
                   {booking.stylist_name} · {booking.shop_name}
@@ -271,21 +313,17 @@ function MyBookings({ customerId }: { customerId: string }) {
               </div>
               <div className="booking-side">
                 <b>{price(booking.price_twd)}</b>
-                {unpaid && booking.price_twd > 0 && (
+                {payable(booking) && (
                   <button
                     type="button"
                     className="pill primary-pill"
                     disabled={pay.isPending || cancel.isPending}
                     onClick={() => {
-                      if (
-                        window.confirm(
-                          `這是測試付款，不會真的扣款。要把「${booking.service_name}」${price(booking.price_twd)} 標記為已付款嗎？付款後無法取消預約。`,
-                        )
-                      )
+                      if (window.confirm("付款後無法取消預約。要前往 Stripe 付款嗎？"))
                         pay.mutate(booking);
                     }}
                   >
-                    測試付款
+                    {pay.isPending && pay.variables.id === booking.id ? "前往付款…" : "線上付款"}
                   </button>
                 )}
                 {cancellable && (

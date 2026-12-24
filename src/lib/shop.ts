@@ -129,6 +129,25 @@ export async function removeSlot(id: string) {
   if (error) throw error;
 }
 
+export type ShopBooking = {
+  id: string;
+  status: "reserved" | "cancelled";
+  customer: string;
+  stylist_name: string;
+  service_name: string;
+  price_twd: number;
+  starts_at: string;
+  ends_at: string;
+  paid_at: string | null;
+};
+
+/** Every booking at the signed-in owner's shop, earliest first. Customer emails are masked. */
+export async function fetchShopBookings(): Promise<ShopBooking[]> {
+  const { data, error } = await supabase.rpc("shop_bookings");
+  if (error) throw error;
+  return data as ShopBooking[];
+}
+
 const dayFormat = new Intl.DateTimeFormat("zh-TW", {
   month: "long",
   day: "numeric",

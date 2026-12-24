@@ -1,0 +1,5 @@
+project_id = "xdycictandiegdqiqeez"
+
+# Stripe's webhook has no Supabase login. The function checks every payment with Stripe instead.
+[functions.confirm-payment]
+verify_jwt = false

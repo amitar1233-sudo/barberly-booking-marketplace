@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { ShopBookings } from "@/components/ShopBookings";
 import { ShopEarnings } from "@/components/ShopEarnings";
 import {
   addService,
@@ -35,6 +36,7 @@ const tabs = [
   { id: "shop", label: "店鋪與收款" },
   { id: "stylists", label: "理髮師" },
   { id: "services", label: "服務與時段" },
+  { id: "bookings", label: "預約紀錄" },
   { id: "earnings", label: "Earnings" },
 ] as const;
 type TabId = (typeof tabs)[number]["id"];
@@ -99,6 +101,7 @@ export function ShopDashboard({ ownerId }: { ownerId: string }) {
           )}
           {active === "stylists" && shop.data && <StylistsTab ownerId={ownerId} shop={shop.data} />}
           {active === "services" && shop.data && <ServicesTab ownerId={ownerId} shop={shop.data} />}
+          {active === "bookings" && shop.data && <ShopBookings ownerId={ownerId} />}
           {active === "earnings" && shop.data && <ShopEarnings shopId={shop.data.id} />}
         </>
       )}
