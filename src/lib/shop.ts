@@ -37,6 +37,7 @@ export type Shop = ShopInput & {
 export function describeError(error: unknown): string {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
   if (code === "23P01") return "這個時段和已有的時段重疊，請改選其他時間。";
+  if (code === "BK003") return "已有顧客預約這個時段，無法移除。";
   if (code === "23514") return "有欄位的內容不符合格式，請檢查後再試一次。";
   return message ?? "發生錯誤，請再試一次。";
 }

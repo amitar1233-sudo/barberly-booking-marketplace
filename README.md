@@ -66,8 +66,9 @@ The site must include:
         "Your barber dashboard is coming soon — profile, services & schedule
         arrive in the next milestone."
 
-**Update:** barbers now get a working dashboard on `/barbers` instead of the placeholder (see
-"Barber dashboard" below), so the barber parts of this v1 scope are superseded.
+**Update:** barbers and customers now get working pages on `/barbers` instead of the placeholders
+(see "Barber dashboard" and "Customer booking" below), so those parts of this v1 scope are
+superseded.
 
 Out of scope for v1: the barber onboarding form, the barber / services /
 schedule tables, the booking flow, payments, and any custom database tables
@@ -99,5 +100,14 @@ Accounts with the Barber role manage their shop on `/barbers`, in three tabs: sh
 details (`?tab=shop`), stylists with a style photo (`?tab=stylists`), and services with time slots
 (`?tab=services`).
 
-The tables, access rules and photo bucket are in `supabase/migrations/`. Only a shop's owner can read
-or change its rows, including bank details. Style photos are public by URL.
+The tables, access rules and photo bucket are in `supabase/migrations/`. Only a shop's owner can
+change its rows or read its bank details. Style photos are public by URL.
+
+## Customer booking
+
+Accounts with the Customer role see every barber on `/barbers`, open one with `?barber=<id>` to pick a
+service and a time slot, and manage their bookings in My Bookings (`?tab=bookings`).
+
+A booking is `reserved` or `cancelled`. A slot holds one reserved booking at a time, and cancelling
+opens it again. Bookings are written only through the `book_slot` and `cancel_booking` database
+functions, and customers can read only their own.

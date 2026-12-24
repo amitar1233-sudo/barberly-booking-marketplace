@@ -35,6 +35,11 @@ vi.mock("@/lib/shop", async (original) => ({
   fetchShop: async () => null,
 }));
 
+vi.mock("@/lib/booking", async (original) => ({
+  ...(await original<typeof import("@/lib/booking")>()),
+  fetchBarbers: async () => [],
+}));
+
 function sessionFor(role: string) {
   return { user: { id: "owner-1", email: "ana@barberly.test", user_metadata: { role } } } as unknown as Session;
 }
