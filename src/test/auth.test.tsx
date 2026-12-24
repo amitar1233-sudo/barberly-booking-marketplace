@@ -30,8 +30,13 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
+vi.mock("@/lib/shop", async (original) => ({
+  ...(await original<typeof import("@/lib/shop")>()),
+  fetchShop: async () => null,
+}));
+
 function sessionFor(role: string) {
-  return { user: { email: "ana@barberly.test", user_metadata: { role } } } as unknown as Session;
+  return { user: { id: "owner-1", email: "ana@barberly.test", user_metadata: { role } } } as unknown as Session;
 }
 
 function setSession(session: Session | null) {

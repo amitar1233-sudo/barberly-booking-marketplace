@@ -66,6 +66,9 @@ The site must include:
         "Your barber dashboard is coming soon — profile, services & schedule
         arrive in the next milestone."
 
+**Update:** barbers now get a working dashboard on `/barbers` instead of the placeholder (see
+"Barber dashboard" below), so the barber parts of this v1 scope are superseded.
+
 Out of scope for v1: the barber onboarding form, the barber / services /
 schedule tables, the booking flow, payments, and any custom database tables
 (do NOT create barbers / bookings / profiles tables yet — only use Supabase's
@@ -89,3 +92,12 @@ the same two variables in Vercel. Both are browser-safe; never add a secret key 
 
 Routes: `/`, `/login` and `/barbers`. `vercel.json` sends every path to `index.html` so that deep
 links resolve in the browser.
+
+## Barber dashboard
+
+Accounts with the Barber role manage their shop on `/barbers`, in three tabs: shop and payout
+details (`?tab=shop`), stylists with a style photo (`?tab=stylists`), and services with time slots
+(`?tab=services`).
+
+The tables, access rules and photo bucket are in `supabase/migrations/`. Only a shop's owner can read
+or change its rows, including bank details. Style photos are public by URL.
